@@ -1,0 +1,32 @@
+// PlatformIO
+{
+  "name": "Kroma",
+  "version": "1.0.0",
+  "description": "True Color (24-bit RGB) ANSI structured logger and hex-dump debugger for Arduino and ESP microcontrollers.",
+  "keywords": [
+    "logger",
+    "logging",
+    "ansi",
+    "debug",
+    "hexdump",
+    "serial",
+    "catppuccin",
+    "telemetry"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/FluffyCZ/Kroma.git"
+  },
+  "authors": [
+    {
+      "name": "FluffyCZ",
+      "url": "https://github.com/FluffyCZ",
+      "maintainer": true
+    }
+  ],
+  "license": "MIT",
+  "frameworks": [
+    "arduino"
+  ],
+  "platforms": "*"
+}

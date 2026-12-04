@@ -1,0 +1,11 @@
+# Visual Studio build & cache
+.vs/
+x64/
+x86/
+Debug/
+Release/
+*.user
+*.suo
+*.db
+*.opendb
+test/
