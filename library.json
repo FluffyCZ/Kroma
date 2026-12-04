@@ -1,7 +1,7 @@
 // PlatformIO
 {
   "name": "Kroma",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "True Color (24-bit RGB) ANSI structured logger and hex-dump debugger for Arduino and ESP microcontrollers.",
   "keywords": [
     "logger",

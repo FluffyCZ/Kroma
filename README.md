@@ -2,7 +2,7 @@
 
 **True Color (24-bit RGB) ANSI structured logger, hardware inspector, and profiler for Arduino and ESP microcontrollers.**
 
-Kroma brings modern, color-coded terminal diagnostics to embedded C++ without dynamic heap allocations (`String`) or runtime overhead in release builds. Built with C++17 `constexpr` HEX-to-RGB color parsing, module tags, hex-dumps, variable type deduction, GPIO dashboards, and a companion Python CLI serial monitor.
+Kroma brings modern, color-coded terminal diagnostics to embedded C++ without dynamic heap allocations (`String`) or runtime overhead in release builds. Built with C++17 `constexpr` HEX-to-RGB color parsing, module tags, hex-dumps, variable type deduction, GPIO dashboards, live Unicode sparklines, and a companion Python CLI serial monitor.
 
 ---
 
@@ -15,6 +15,7 @@ Kroma brings modern, color-coded terminal diagnostics to embedded C++ without dy
   - `KROMA_HEXDUMP` — Formatted offset + hex + ASCII byte inspector for binary frames and sensor buffers.
   - `KROMA_WATCH` — Automatic variable name, C++ type deduction (`int`, `float`, `bool`, `str`, `ptr`), and value printer.
   - `KROMA_PINS` & `KROMA_APINS` — Compact one-line digital (`HIGH`/`LOW`) and analog (`raw / voltage`) GPIO dashboard.
+  - `KROMA_BAR` & `KROMA_SPARK` — Color-coded progress bars and Unicode sparkline trend charts (`▁▂▃▄▅▆▇█`) backed by a zero-allocation `kroma::Sparkline<N>` circular buffer.
   - `KROMA_BENCH` — RAII scoped execution timer measuring block duration in microseconds (`µs` / `ms`).
   - `KROMA_EVERY` — Non-blocking rate limiter for clean logging inside fast `loop()` cycles.
   - `KROMA_ASSERT` — Runtime assertion check with automatic `FATAL` diagnostics.
@@ -51,6 +52,8 @@ lib_deps =
 ```cpp
 #include <Kroma.h>
 
+kroma::Sparkline<12> tempHistory;
+
 void readSensors() {
     KROMA_BENCH("SENSOR", "ReadAnalogBatch");
 
@@ -60,6 +63,10 @@ void readSensors() {
     KROMA_WATCH("ADC", rawAdc);
     KROMA_WATCH("ADC", voltage);
     KROMA_PINS("GPIO", 2, 3, 4, 5);
+    KROMA_BAR("BATT", "Cell Voltage", 1.38f, 1.50f);
+
+    tempHistory.push(23.6f);
+    KROMA_SPARK("TEMP", "DS18B20", tempHistory);
 }
 
 void setup() {
@@ -68,7 +75,7 @@ void setup() {
         delay(10);
     }
 
-    KROMA_SEP("KROMA v1.0.0 - SYSTEM BOOT");
+    KROMA_SEP("KROMA v1.1.0 - SYSTEM BOOT");
     KROMA_TRACE("BOOT", "Checking peripherals...");
     KROMA_INFO("WIFI", "Connecting to AP '%s' (channel %d)", "Lab_IoT", 6);
     KROMA_SUCCESS("WIFI", "Connected! IP: %s | RSSI: %d dBm", "192.168.1.42", -54);
@@ -89,7 +96,7 @@ void loop() {
 ### Terminal Output Example
 
 ```text
-── KROMA v1.0.0 - SYSTEM BOOT ──────────────────────────────
+── KROMA v1.1.0 - SYSTEM BOOT ──────────────────────────────
 00:00:00.001 TRACE   [BOOT] Checking peripherals...
 00:00:00.002 INFO    [WIFI] Connecting to AP 'Lab_IoT' (channel 6)
 00:00:00.003 SUCCESS [WIFI] Connected! IP: 192.168.1.42 | RSSI: -54 dBm
@@ -99,7 +106,9 @@ void loop() {
 00:00:02.000 DEBUG   [ADC] rawAdc (int) = 432
 00:00:02.001 DEBUG   [ADC] voltage (float) = 2.1114
 00:00:02.002 DEBUG   [GPIO] D2:[HIGH]  D3:[LOW ]  D4:[HIGH]  D5:[LOW ]
-00:00:02.003 TRACE   [SENSOR] [BENCH] ReadAnalogBatch -> 2.14 ms (2140 us)
+00:00:02.003 INFO    [BATT] Cell Voltage: [███████████████░]  92% (1.38 / 1.50)
+00:00:02.004 INFO    [TEMP] DS18B20: 23.60  ▁▂▃▄▅▇█▇▅▄▃▅  (min: 21.20, max: 25.30)
+00:00:02.005 TRACE   [SENSOR] [BENCH] ReadAnalogBatch -> 2.14 ms (2140 us)
 ```
 
 ---
@@ -125,6 +134,8 @@ void loop() {
 | `KROMA_WATCH(tag, var)` | Prints variable expression, deduced type, and formatted value. |
 | `KROMA_PINS(tag, p1, p2, ...)` | Reads digital pins via `digitalRead()` and renders color-coded `HIGH`/`LOW` badges. |
 | `KROMA_APINS(tag, a0, a1, ...)` | Reads analog pins via `analogRead()` and displays raw values alongside voltage. |
+| `KROMA_BAR(tag, label, cur, max)` | Renders a dynamic color-coded progress bar with percentage and `cur / max` values. |
+| `KROMA_SPARK(tag, label, series)` | Plots a Unicode sparkline trend chart (`▁`–`█`) with `min`/`max` bounds from a `Sparkline<N>`. |
 | `KROMA_BENCH(tag, label)` | RAII scoped timer—logs elapsed microseconds when leaving the current `{}` block. |
 | `KROMA_EVERY(ms, codeBlock)` | Throttles execution of `codeBlock` to at most once every `ms` milliseconds. |
 | `KROMA_ASSERT(tag, cond, fmt, ...)` | Logs a `FATAL` error with the failed expression if `cond` evaluates to `false`. |
@@ -209,11 +220,12 @@ python tools/kroma-mon.py --list
 Kroma/
 ├── src/
 │   ├── Kroma.h                 # Core API, constexpr HEX parser, templates & macros
-│   └── Kroma.cpp               # Formatter, hexdump, GPIO dashboard & profiler implementation
+│   └── Kroma.cpp               # Formatter, hexdump, GPIO dashboard, charts & profiler
 ├── examples/
 │   ├── BasicLogging/           # Standard log levels & themes
 │   ├── HexDump/                # Binary packet inspection
-│   └── AdvancedFeatures/       # KROMA_WATCH, KROMA_PINS, KROMA_BENCH & KROMA_EVERY
+│   ├── AdvancedFeatures/       # KROMA_WATCH, KROMA_PINS, KROMA_BENCH & KROMA_EVERY
+│   └── TelemetryCharts/        # KROMA_BAR & live KROMA_SPARK circular buffer charts
 ├── tools/
 │   ├── kroma-mon.py            # True Color CLI serial monitor & log stripper
 │   └── requirements.txt        # Python dependencies (pyserial)
