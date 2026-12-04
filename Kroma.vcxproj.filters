@@ -38,5 +38,11 @@
     <None Include="examples\HexDump\HexDump.ino" />
     <None Include=".gitignore" />
     <None Include="tools\kroma-mon.py" />
+    <None Include="examples\AdvancedFeatures\AdvancedFeatures.ino" />
+    <None Include="LICENSE" />
+    <None Include="examples\TelemetryCharts\TelemetryCharts.ino" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="tools\requirements.txt" />
   </ItemGroup>
 </Project>

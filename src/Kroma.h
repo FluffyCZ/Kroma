@@ -89,6 +89,46 @@ namespace kroma {
 		};
 	}
 
+	template <size_t Capacity = 16>
+	class Sparkline {
+	public:
+		static_assert(Capacity > 0, "Sparkline capacity must be greater than 0");
+
+		Sparkline() : _count(0), _head(0) {}
+
+		void push(float value) {
+			_data[_head] = value;
+			_head = (_head + 1) % Capacity;
+			if (_count < Capacity) {
+				++_count;
+			}
+		}
+
+		void clear() {
+			_count = 0;
+			_head = 0;
+		}
+
+		size_t size() const { return _count; }
+		size_t capacity() const { return Capacity; }
+
+		// Returns in chronological way (0 = oldest, size()-1 = newest)
+		float at(size_t index) const {
+			if (index >= _count) return 0.0f;
+			size_t start = (_count < Capacity) ? 0 : _head;
+			return _data[(start + index) % Capacity];
+		}
+
+		float latest() const {
+			return (_count == 0) ? 0.0f : at(_count - 1);
+		}
+
+	private:
+		float _data[Capacity];
+		size_t _count;
+		size_t _head;
+	};
+
 	class Logger {
 	public:
 		explicit Logger(Stream& stream = Serial, Level minLevel = Level::TRACE);
@@ -135,6 +175,18 @@ namespace kroma {
 		}
 		void pins(const char* tag, const uint8_t* pinList, size_t count);
 		void analogPins(const char* tag, const uint8_t* pinList, size_t count, float vRef = 5.0f, uint8_t adcBits = 10);
+		void bar(const char* tag, const char* label, float current, float maxVal, uint8_t width = 16);
+		void sparkRaw(const char* tag, const char* label, const float* values, size_t count);
+
+		template <size_t Capacity>
+		void spark(const char* tag, const char* label, const Sparkline<Capacity>& series) {
+			if (Level::INFO < _minLevel || series.size() == 0) return;
+			float ordered[Capacity];
+			for (size_t i = 0; i < series.size(); ++i) {
+				ordered[i] = series.at(i);
+			}
+			sparkRaw(tag, label, ordered, series.size());
+		}
 
 	private:
 		Stream& _stream;
@@ -166,7 +218,6 @@ namespace kroma {
 		int _line;
 		unsigned long _startMicros;
 	};
-
 }
 
 #ifndef KROMA_DISABLE
@@ -202,6 +253,8 @@ namespace kroma {
                     "Assertion failed (" #cond "): " fmt, ##__VA_ARGS__); \
             } \
         } while (0)
+	#define KROMA_BAR(tag, label, cur, maxVal)	kroma::Log.bar(tag, label, (cur), (maxVal))
+	#define KROMA_SPARK(tag, label, series)		kroma::Log.spark(tag, label, (series))
 #else
 	#define KROMA_TRACE(tag, fmt, ...)   ((void)0)
 	#define KROMA_DEBUG(tag, fmt, ...)   ((void)0)
@@ -218,5 +271,7 @@ namespace kroma {
 	#define KROMA_BENCH(tag, label)      ((void)0)
 	#define KROMA_EVERY(intervalMs, stmt)     ((void)0)
 	#define KROMA_ASSERT(tag, cond, fmt, ...) ((void)0)
+	#define KROMA_BAR(tag, label, cur, maxVal)	((void)0)
+	#define KROMA_SPARK(tag, label, series)		((void)0)
 #endif
 

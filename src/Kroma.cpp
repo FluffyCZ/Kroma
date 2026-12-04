@@ -273,7 +273,7 @@ namespace kroma {
 			float volts = (static_cast<float>(raw) / maxVal) * vRef;
 
 			printColor(_theme.info);
-			snprintf(buf, sizeof(buf), "A%u:", i);
+			snprintf(buf, sizeof(buf), "A%u:", static_cast<unsigned int>(i));
 			_stream.print(buf);
 
 			printColor(_theme.muted);
@@ -286,6 +286,151 @@ namespace kroma {
 			printColor(_theme.muted);
 			_stream.print("]  ");
 		}
+
+		resetColor();
+		_stream.println();
+	}
+
+	void Logger::bar(const char* tag, const char* label, float current, float maxVal, uint8_t width) {
+		if (Level::INFO < _minLevel || maxVal <= 0.0f) return;
+
+		if (_showTimestamp) {
+			printTimestamp();
+		}
+
+		printColor(levelColor(Level::INFO), true);
+		_stream.print(levelName(Level::INFO));
+		resetColor();
+		_stream.print(' ');
+
+		if (tag && tag[0] != '\0') {
+			printColor(_theme.muted);
+			_stream.print('[');
+			printColor(_theme.tag, true);
+			_stream.print(tag);
+			printColor(_theme.muted);
+			_stream.print("] ");
+			resetColor();
+		}
+
+		float ratio = current / maxVal;
+		if (ratio < 0.0f) ratio = 0.0f;
+		if (ratio > 1.0f) ratio = 1.0f;
+
+		uint8_t filled = static_cast<uint8_t>(ratio * width + 0.5f);
+
+		if (label && label[0] != '\0') {
+			_stream.print(label);
+			_stream.print(": ");
+		}
+
+		printColor(_theme.muted);
+		_stream.print('[');
+
+		// Dynamic colors based on fill (green -> yellow -> red)
+		RGB fillCol = 
+			(ratio >= 0.75f) ? _theme.success :
+			(ratio >= 0.35f) ? _theme.warn : _theme.error;
+
+		printColor(fillCol);
+
+		for (uint8_t i = 0; i < width; ++i) {
+			if (i < filled) {
+				_stream.print("\xE2\x96\x88");
+			}
+			else {
+				printColor(_theme.muted);
+				_stream.print("\xE2\x96\x91");
+				printColor(fillCol);
+			}
+		}
+
+		printColor(_theme.muted);
+		_stream.print("] ");
+
+		char buf[40];
+		snprintf(buf, sizeof(buf), "%3d%% (%.2f / %.2f)",
+			static_cast<int>(ratio * 100.0f + 0.5f), current, maxVal);
+		printColor(_theme.info);
+		_stream.print(buf);
+
+		resetColor();
+		_stream.println();
+	}
+
+	void Logger::sparkRaw(const char* tag, const char* label, const float* values, size_t count) {
+		if (Level::INFO < _minLevel || !values || count == 0) return;
+
+		static const char* const BLOCKS[8] = {
+			"\xE2\x96\x81",
+			"\xE2\x96\x82",
+			"\xE2\x96\x83",
+			"\xE2\x96\x84",
+			"\xE2\x96\x85",
+			"\xE2\x96\x86",
+			"\xE2\x96\x87",
+			"\xE2\x96\x88"
+		};
+
+		float minVal = values[0];
+		float maxVal = values[0];
+
+		for (size_t i = 1; i < count; ++i) {
+			if (values[i] < minVal) minVal = values[i];
+			if (values[i] > maxVal) maxVal = values[i];
+		}
+
+		if (_showTimestamp) {
+			printTimestamp();
+		}
+
+		printColor(levelColor(Level::INFO), true);
+		_stream.print(levelName(Level::INFO));
+		resetColor();
+		_stream.print(' ');
+
+		if (tag && tag[0] != '\0') {
+			printColor(_theme.muted);
+			_stream.print('[');
+			printColor(_theme.tag, true);
+			_stream.print(tag);
+			printColor(_theme.muted);
+			_stream.print("] ");
+			resetColor();
+		}
+
+		char buf[48];
+		if (label && label[0] != '\0') {
+			_stream.print(label);
+			_stream.print(": ");
+		}
+
+		snprintf(buf, sizeof(buf), "%.2f  ", values[count - 1]);
+		printColor(_theme.info, true);
+		_stream.print(buf);
+
+		float span = maxVal - minVal;
+		for (size_t i = 0; i < count; ++i) {
+			uint8_t level = 3; // Mid height, if every value is the same
+			if (span > 0.0001f) {
+				float norm = (values[i] - minVal) / span;
+				int idx = static_cast<int>(norm * 7.0f + 0.5f);
+				if (idx < 0) idx = 0;
+				if (idx > 7) idx = 7;
+				level = static_cast<uint8_t>(idx);
+			}
+			
+			// Color gradient based on the column height
+			RGB col = 
+				(level >= 6) ? _theme.error :
+				(level >= 4) ? _theme.warn : _theme.success;
+			printColor(col);
+			_stream.print(BLOCKS[level]);
+		}
+
+		snprintf(buf, sizeof(buf), "  (min: %.2f, max: %.2f)", minVal, maxVal);
+		printColor(_theme.muted);
+		_stream.print(buf);
 
 		resetColor();
 		_stream.println();

@@ -28,12 +28,18 @@
   </ItemGroup>
   <ItemGroup>
     <None Include=".gitignore" />
+    <None Include="examples\AdvancedFeatures\AdvancedFeatures.ino" />
     <None Include="examples\BasicLogging\BasicLogging.ino" />
     <None Include="examples\HexDump\HexDump.ino" />
+    <None Include="examples\TelemetryCharts\TelemetryCharts.ino" />
     <None Include="library.json" />
     <None Include="library.properties" />
+    <None Include="LICENSE" />
     <None Include="README.md" />
     <None Include="tools\kroma-mon.py" />
+  </ItemGroup>
+  <ItemGroup>
+    <Text Include="tools\requirements.txt" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>17.0</VCProjectVersion>
